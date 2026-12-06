@@ -5,7 +5,7 @@ from email.mime.text import MIMEText
 
 EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS")
 EMAIL_PASSWORD = os.getenv("EMAIL_PASSWORD")
-EMAIL_TO = os.getenv("EMAIL_TO")
+EMAIL_TO = os.getenv("EMAIL_TO", EMAIL_ADDRESS)
 
 def send_email(subject, body):
     msg = MIMEText(body)
@@ -26,12 +26,22 @@ def scan_sec():
         response.raise_for_status()
         data = response.json()
 
-        # Save output for GitHub Actions
-        with open("scan_output.txt", "w") as f:
-            f.write("SEC scan completed successfully.\n")
-            f.write(f"Keys found: {list(data.keys())[:10]}")
+        # Example evidence condition:
+        evidence_found = "Assets" in data.get("facts", {})
 
-        send_email("SEC Scan Complete", "Scanner ran successfully.")
+        with open("scan_output.txt", "w") as f:
+            if evidence_found:
+                f.write("EVIDENCE FOUND\n")
+                f.write("Key 'Assets' detected in SEC data.\n")
+            else:
+                f.write("NO EVIDENCE FOUND\n")
+
+            f.write("\nTop-level keys:\n")
+            f.write(str(list(data.keys())[:10]))
+
+        # Only send email if evidence exists
+        if evidence_found:
+            send_email("Evidence Found", "The scanner detected evidence in SEC data.")
 
     except Exception as e:
         with open("scan_output.txt", "w") as f:
